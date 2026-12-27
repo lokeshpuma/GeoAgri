@@ -62,14 +62,18 @@ def fetch_satellite_features(polygon_pts: list[tuple[float, float]] | None, cent
             ).getInfo() or {}
 
             elev_raw = terrain_stats.get("elevation")
-            elev_val = float(elev_raw) if elev_raw is not None else 320.0
+            elev_val = float(elev_raw) if elev_raw is not None else None
             slope_raw = terrain_stats.get("slope")
-            slope_val = float(slope_raw) if slope_raw is not None else 2.5
+            slope_val = float(slope_raw) if slope_raw is not None else None
             aspect_raw = terrain_stats.get("aspect")
-            aspect_val = float(aspect_raw) if aspect_raw is not None else 180.0
+            aspect_val = float(aspect_raw) if aspect_raw is not None else None
             hill_raw = terrain_stats.get("hillshade")
-            hill_val = float(hill_raw) if hill_raw is not None else 190.0
-            twi_val = float(np.log((elev_val + 10.0) / (np.tan(np.radians(max(0.1, slope_val))) + 0.01)))
+            hill_val = float(hill_raw) if hill_raw is not None else None
+            twi_val = (
+                float(np.log((elev_val + 10.0) / (np.tan(np.radians(max(0.1, slope_val))) + 0.01)))
+                if elev_val is not None and slope_val is not None
+                else None
+            )
 
             # S2 Surface Reflectance with SCL Cloud Masking and 45-day rolling window (PRD M3)
             now = datetime.now(timezone.utc)
@@ -125,40 +129,50 @@ def fetch_satellite_features(polygon_pts: list[tuple[float, float]] | None, cent
                 scale=20
             ).getInfo() or {}
 
-            b8_val = float(s2_stats.get("B8") or 0.31)
-            b4_val = float(s2_stats.get("B4") or 0.055)
-            b2_val = float(s2_stats.get("B2") or 0.048)
-            evi_val = float(s2_stats.get("EVI") if s2_stats.get("EVI") is not None else compute_evi(b8_val, b4_val, b2_val))
+            def _opt_float(val):
+                return float(val) if val is not None else None
 
+            b8_val = _opt_float(s2_stats.get("B8"))
+            b4_val = _opt_float(s2_stats.get("B4"))
+            b2_val = _opt_float(s2_stats.get("B2"))
+            evi_raw = _opt_float(s2_stats.get("EVI"))
+            if evi_raw is not None:
+                evi_val = round(evi_raw, 4)
+            elif b8_val is not None and b4_val is not None and b2_val is not None:
+                evi_val = round(compute_evi(b8_val, b4_val, b2_val), 4)
+            else:
+                evi_val = None
+
+            # PRD v4.0 P0-5: Missing bands and unqueried indices/Sentinel-1 radar return None (never constants).
             return {
                 "elevation": elev_val,
                 "slope": slope_val,
                 "aspect": aspect_val,
                 "hillshade": hill_val,
                 "twi": twi_val,
-                "ndvi": float(s2_stats.get("NDVI") or 0.65),
-                "ndwi": float(s2_stats.get("NDWI") or 0.15),
-                "evi": round(evi_val, 4),
-                "savi": float(s2_stats.get("SAVI") or 0.52),
-                "ndmi": float(s2_stats.get("NDMI") or 0.35),
-                "nbr": 0.42,
-                "gndvi": 0.61,
-                "ndsi": -0.20,
-                "b1": float(s2_stats.get("B1") or 0.04),
+                "ndvi": _opt_float(s2_stats.get("NDVI")),
+                "ndwi": _opt_float(s2_stats.get("NDWI")),
+                "evi": evi_val,
+                "savi": _opt_float(s2_stats.get("SAVI")),
+                "ndmi": _opt_float(s2_stats.get("NDMI")),
+                "nbr": None,
+                "gndvi": None,
+                "ndsi": None,
+                "b1": _opt_float(s2_stats.get("B1")),
                 "b2": b2_val,
-                "b3": float(s2_stats.get("B3") or 0.08),
+                "b3": _opt_float(s2_stats.get("B3")),
                 "b4": b4_val,
-                "b5": float(s2_stats.get("B5") or 0.12),
-                "b6": float(s2_stats.get("B6") or 0.22),
-                "b7": float(s2_stats.get("B7") or 0.28),
+                "b5": _opt_float(s2_stats.get("B5")),
+                "b6": _opt_float(s2_stats.get("B6")),
+                "b7": _opt_float(s2_stats.get("B7")),
                 "b8": b8_val,
-                "b8a": float(s2_stats.get("B8A") or 0.33),
-                "b9": float(s2_stats.get("B9") or 0.10),
-                "b10": 0.012,
-                "b11": float(s2_stats.get("B11") or 0.18),
-                "b12": float(s2_stats.get("B12") or 0.11),
-                "b8_mean": b8_val, "b8_std": 0.025, "b4_mean": b4_val, "b4_std": 0.008,
-                "vv": -11.5, "vh": -17.2, "vv_vh_ratio": 0.67, "rvi": 0.48
+                "b8a": _opt_float(s2_stats.get("B8A")),
+                "b9": _opt_float(s2_stats.get("B9")),
+                "b10": None,
+                "b11": _opt_float(s2_stats.get("B11")),
+                "b12": _opt_float(s2_stats.get("B12")),
+                "b8_mean": b8_val, "b8_std": None, "b4_mean": b4_val, "b4_std": None,
+                "vv": None, "vh": None, "vv_vh_ratio": None, "rvi": None
             }
         except Exception as e:
             if not settings.is_synthetic_allowed():

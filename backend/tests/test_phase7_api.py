@@ -182,5 +182,11 @@ def test_predict_full_report_e2e():
     top_crop = data["recommended_crops"][0]
     assert "expected_yield_t_ha" in top_crop
     assert "expected_production_t" in top_crop
-    assert top_crop["expected_production_t"]["p50"] > 0
+    # Truthful yield gate: suspect legacy baselines (rice/maize/coffee/cotton) return None with a reason
+    if top_crop["expected_production_t"] is None:
+        assert top_crop.get("yield_note") is not None
+    else:
+        assert top_crop["expected_production_t"]["p50"] > 0
+    verified_crops = [c for c in data["recommended_crops"] if c["expected_production_t"] is not None]
+    assert verified_crops and verified_crops[0]["expected_production_t"]["p50"] > 0
     assert "disclaimer" in data["intercrop_summary"]

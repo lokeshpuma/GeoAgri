@@ -30,27 +30,35 @@ export const AgriChatBot: React.FC = () => {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Active field metrics
-  const centroidLat = report?.field_summary?.centroid_lat || formData.pointPt?.[0] || 13.2893;
-  const centroidLon = report?.field_summary?.centroid_lon || formData.pointPt?.[1] || 75.9122;
-  const areaHa = report?.field_summary?.area_ha || formData.areaHa || 2.85;
-  const ndvi = report?.satellite_features?.ndvi ?? 0.59;
-  const ndmi = report?.satellite_features?.ndmi ?? 0.23;
-  const elevation = report?.satellite_features?.elevation ?? 940;
-  const slope = report?.satellite_features?.slope ?? 2.8;
-  const twi = report?.satellite_features?.twi ?? 7.8;
-  const vv = report?.satellite_features?.vv ?? -10.4;
-  const vh = report?.satellite_features?.vh ?? -16.2;
-  const ph = report?.environment?.ph ?? 5.92;
-  const soc = report?.environment?.organic_carbon_g_kg ?? 6.1;
-  const rainfall = report?.environment?.rainfall_mm ?? 1053;
-  const temp = report?.environment?.temp_mean_c ?? 23.1;
-  const suitGrade = report?.land_suitability?.grade ?? 'High';
-  const suitScore = Math.round((report?.land_suitability?.score ?? 0.83) * 100);
-  const suitConf = Math.round((report?.land_suitability?.confidence ?? 0.90) * 100);
-  const topCropName = report?.recommended_crops?.[0]?.crop_name ?? 'Finger Millet (Ragi)';
-  const topCropYield = report?.recommended_crops?.[0]?.expected_yield_t_ha?.p50 ?? 1.56;
-  const locName = detectedLocation?.displayName || 'Detected Location';
+  // Active field metrics — never fabricate defaults when no report exists (PRD v4.0 P0-9)
+  // Note: formData.pointPt is [lon, lat]
+  const centroidLat = report?.field_summary?.centroid_lat ?? formData.pointPt?.[1] ?? null;
+  const centroidLon = report?.field_summary?.centroid_lon ?? formData.pointPt?.[0] ?? null;
+  const areaHa = report?.field_summary?.area_ha ?? (formData.areaHa > 0 ? formData.areaHa : null);
+  const ndvi = report?.satellite_features?.ndvi ?? null;
+  const ndmi = report?.satellite_features?.ndmi ?? null;
+  const elevation = report?.satellite_features?.elevation ?? null;
+  const slope = report?.satellite_features?.slope ?? null;
+  const twi = report?.satellite_features?.twi ?? null;
+  const vv = report?.satellite_features?.vv ?? null;
+  const vh = report?.satellite_features?.vh ?? null;
+  const ph = report?.environment?.ph ?? null;
+  const soc = report?.environment?.organic_carbon_g_kg ?? null;
+  const rainfall = report?.environment?.rainfall_mm ?? null;
+  const temp = report?.environment?.temp_mean_c ?? null;
+  const suitGrade = report?.land_suitability?.grade ?? null;
+  const suitScore = report?.land_suitability?.score != null ? Math.round(report.land_suitability.score * 100) : null;
+  const suitConf = report?.land_suitability?.confidence != null ? Math.round(report.land_suitability.confidence * 100) : null;
+  const topCropName = report?.recommended_crops?.[0]?.crop_name ?? null;
+  const topCropYield = report?.recommended_crops?.[0]?.expected_yield_t_ha?.p50 ?? null;
+  const locName = detectedLocation?.displayName || null;
+
+  const fmt = (val: number | null | undefined, digits = 2, suffix = '') =>
+    val != null && Number.isFinite(val) ? `${val.toFixed(digits)}${suffix}` : 'Not available';
+  const coordText =
+    centroidLat != null && centroidLon != null
+      ? `${centroidLat.toFixed(2)}°N, ${centroidLon.toFixed(2)}°E`
+      : 'Not available';
 
   // Initialize greeting message on first open
   useEffect(() => {
@@ -77,7 +85,7 @@ export const AgriChatBot: React.FC = () => {
   // Scroll to bottom when messages update
   useEffect(() => {
     if (isChatOpen) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+      messagesEndRef.current?.scrollIntoView?.({ behavior: 'smooth' });
       setTimeout(() => inputRef.current?.focus(), 150);
     }
   }, [messages, isChatOpen]);
@@ -117,7 +125,7 @@ NDVI is a satellite measurement of **how green, dense, and healthy plants are** 
 - **0.6 to 0.85+:** Dense, thriving, photosynthetically peak green crop canopy.
 
 📍 **Your Active Field Value:**
-Your parcel shows an **NDVI of ${ndvi.toFixed(2)}**, indicating **${ndvi >= 0.5 ? 'healthy, dense vegetative biomass' : 'moderate vegetation cover'}**.`;
+${ndvi != null ? `Your parcel shows an **NDVI of ${ndvi.toFixed(2)}**, indicating **${ndvi >= 0.5 ? 'healthy, dense vegetative biomass' : 'moderate vegetation cover'}**.` : '**Not available** — analyse a plot first to measure NDVI.'}`;
     }
 
     // 2. NDMI / NDPI / Moisture
@@ -137,7 +145,7 @@ NDMI measures the **actual liquid water content inside crop leaves**. While NDVI
 - **> 0.3:** Very high moisture or water-saturated foliage.
 
 📍 **Your Active Field Value:**
-Your parcel has an **NDMI of ${ndmi.toFixed(2)}**, representing **${ndmi >= 0.15 ? 'adequate leaf hydration with low drought stress' : 'moderate leaf hydration'}**.`;
+${ndmi != null ? `Your parcel has an **NDMI of ${ndmi.toFixed(2)}**, representing **${ndmi >= 0.15 ? 'adequate leaf hydration with low drought stress' : 'moderate leaf hydration'}**.` : '**Not available** — analyse a plot first to measure NDMI.'}`;
     }
 
     // 3. NDWI / Water Index
@@ -173,8 +181,8 @@ Unlike optical cameras, **Synthetic Aperture Radar (SAR)** fires microwave pulse
    - Typical range: **-12 dB to -22 dB**.
 
 📍 **Your Active Field Values:**
-- **VV:** ${vv.toFixed(1)} dB (indicates firm soil surface with moderate moisture reflection)
-- **VH:** ${vh.toFixed(1)} dB (indicates healthy vegetative canopy volume)`;
+- **VV:** ${vv != null ? `${vv.toFixed(1)} dB` : 'Not available'}
+- **VH:** ${vh != null ? `${vh.toFixed(1)} dB` : 'Not available'}`;
     }
 
     // 5. Soil Organic Carbon (SOC)
@@ -191,7 +199,7 @@ Soil Organic Carbon is the **organic matter and decomposed plant humus in your t
 - **> 20.0 g/kg:** Very rich organic soils (often seen in forest soils or black cotton soils).
 
 📍 **Your Active Field Value:**
-Your parcel has **${soc.toFixed(1)} g/kg SOC**, which is **${soc >= 10 ? 'high organic fertility' : soc >= 5 ? 'moderate fertility suitable for sustainable cropping' : 'low, recommend adding green manure'}**.`;
+${soc != null ? `Your parcel has **${soc.toFixed(1)} g/kg SOC**, which is **${soc >= 10 ? 'high organic fertility' : soc >= 5 ? 'moderate fertility suitable for sustainable cropping' : 'low, recommend adding green manure'}**.` : '**Not available** — analyse a plot first or enter your Soil Health Card value.'}`;
     }
 
     // 6. Soil pH
@@ -207,7 +215,7 @@ Soil pH measures the **acidity or alkalinity of your soil** on a logarithmic sca
 - **7.5 to 8.5 (Alkaline / Calcareous):** Zinc, iron, and boron become bound up. Gypsum or organic amendments recommended.
 
 📍 **Your Active Field Value:**
-Your parcel's topsoil pH is **${ph.toFixed(2)}**, which is **${ph >= 6.0 && ph <= 7.5 ? 'ideal and balanced for most commercial crops' : ph < 6.0 ? 'slightly acidic, favorable for millets, tea, coffee, and legumes' : 'alkaline'}**.`;
+${ph != null ? `Your parcel's topsoil pH is **${ph.toFixed(2)}**, which is **${ph >= 6.0 && ph <= 7.5 ? 'ideal and balanced for most commercial crops' : ph < 6.0 ? 'slightly acidic, favorable for millets, tea, coffee, and legumes' : 'alkaline'}**.` : '**Not available** — analyse a plot first or enter your Soil Health Card pH.'}`;
     }
 
     // 7. Hectare (ha / "Hector")
@@ -224,7 +232,7 @@ A **Hectare (ha)** is the standard metric international unit used for measuring 
 - **100 Hectares** = **1 square kilometer (km²)**
 
 📍 **Your Active Field Size:**
-Your current geodesic parcel area is **${areaHa.toFixed(2)} Hectares** (which equals approximately **${(areaHa * 2.471).toFixed(2)} Acres** or **${Math.round(areaHa * 10000).toLocaleString()} m²**).`;
+${areaHa != null ? `Your current geodesic parcel area is **${areaHa.toFixed(2)} Hectares** (which equals approximately **${(areaHa * 2.471).toFixed(2)} Acres** or **${Math.round(areaHa * 10000).toLocaleString()} m²**).` : '**Not available** — draw and confirm a field boundary first.'}`;
     }
 
     // 8. Tonnes per Hectare (t/ha)
@@ -240,9 +248,7 @@ Your current geodesic parcel area is **${areaHa.toFixed(2)} Hectares** (which eq
 - **1 t/ha** ≈ **404.7 kg per Acre** ≈ **892 lbs per Acre**
 
 **Example for your field:**
-- Top ranked crop: **${topCropName}**
-- Expected yield: **${topCropYield} t/ha**
-- Total estimated parcel harvest: \`${topCropYield} t/ha × ${areaHa.toFixed(2)} ha\` = **${(topCropYield * areaHa).toFixed(2)} total tonnes** (${Math.round(topCropYield * areaHa * 1000).toLocaleString()} kg).`;
+${topCropName && topCropYield != null && areaHa != null ? `- Top ranked crop: **${topCropName}**\n- Expected yield: **${topCropYield} t/ha**\n- Total estimated parcel harvest: \`${topCropYield} t/ha × ${areaHa.toFixed(2)} ha\` = **${(topCropYield * areaHa).toFixed(2)} total tonnes** (${Math.round(topCropYield * areaHa * 1000).toLocaleString()} kg).` : '- **Not available** — analyse a plot first to see crop yield estimates.'}`;
     }
 
     // 9. P10, P50, and P90 Uncertainty Bounds
@@ -268,15 +274,15 @@ This gives financial planners and farmers a clear risk-adjusted range for budget
     if (q.includes('elevation') || q.includes('slope') || q.includes('twi') || q.includes('terrain') || q.includes('altitude')) {
       return `### 🗺️ What are Elevation, Slope, and TWI?
 
-**1. Elevation (${elevation} m above sea level):**
+**1. Elevation (${elevation != null ? `${elevation} m above sea level` : 'Not available'}):**
 Derived from Copernicus/SRTM 30m satellite radar. Temperature cools by ~0.65°C for every 100m increase in elevation. It determines chilling hours and whether temperate or tropical crops thrive.
 
-**2. Slope (${slope.toFixed(1)}° inclination):**
+**2. Slope (${slope != null ? `${slope.toFixed(1)}° inclination` : 'Not available'}):**
 - **< 2°:** Flat terrain. Ideal for mechanization and flood/drip irrigation.
 - **2° to 5°:** Gentle slope. Good natural drainage, low erosion risk.
 - **> 8°:** Steep slope. Requires contour bunding, terraces, or agroforestry to prevent topsoil loss.
 
-**3. TWI (Topographic Wetness Index - ${twi.toFixed(1)}):**
+**3. TWI (Topographic Wetness Index - ${twi != null ? twi.toFixed(1) : 'Not available'}):**
 Measures where water accumulates in the landscape based on gravity and terrain curvature.
 - **< 5:** High ridges, water drains away rapidly (drought prone).
 - **6 to 8:** Well-drained balanced agricultural soils.
@@ -303,40 +309,50 @@ Measures where water accumulates in the landscape based on gravity and terrain c
     if (q.includes('suitability') || q.includes('confidence') || q.includes('grade') || q.includes('model a') || q.includes('score')) {
       return `### 🎯 Land Suitability Score & Diagnostic Confidence
 
-**1. Land Suitability Score (${suitScore}% - ${suitGrade}):**
+**1. Land Suitability Score (${suitScore != null && suitGrade ? `${suitScore}% - ${suitGrade}` : 'Not available'}):**
 Evaluates whether this parcel can biophysically support agricultural crops by scoring 12 environmental layers:
 - Soil texture, pH, organic carbon, and NPK nutrients.
 - Thermal extremes, growing degree days, and frost risk.
 - Rainfall sufficiency and seasonal water deficit.
 - Slope stability and topographic drainage.
 
-**2. Diagnostic Confidence (${suitConf}%):**
+**2. Diagnostic Confidence (${suitConf != null ? `${suitConf}%` : 'Not available'}):**
 Measures the **cross-verification agreement** between satellite optical sensors (Sentinel-2), radar backscatter (Sentinel-1), and ground-calibrated agrometeorological databases.`;
     }
 
     // 13. Active Parcel Values Summary
     if (q.includes('my value') || q.includes('my field') || q.includes('parcel') || q.includes('current') || q.includes('active')) {
+      if (!report) {
+        return `### 📋 Your Active Field Telemetry Summary
+
+No field report has been generated yet. Please draw or select a plot and run **Field Analysis** first.
+
+📍 **Selected Coordinates:** ${coordText}
+📐 **Area:** ${areaHa != null ? `${areaHa.toFixed(2)} ha` : 'Not available'}
+- **Satellite, Soil & Weather Metrics:** Not available
+- **Crop Recommendations & Yield:** Not available`;
+      }
       return `### 📋 Your Active Field Telemetry Summary
 
-📍 **Location:** ${locName} (${centroidLat.toFixed(4)}°N, ${centroidLon.toFixed(4)}°E)
-📐 **Area:** ${areaHa.toFixed(2)} ha (~${(areaHa * 2.471).toFixed(2)} acres)
+📍 **Location:** ${locName || 'Selected Field'} (${coordText})
+📐 **Area:** ${areaHa != null ? `${areaHa.toFixed(2)} ha (~${(areaHa * 2.471).toFixed(2)} acres)` : 'Not available'}
 
 **🌱 Satellite Telemetry:**
-- **NDVI:** ${ndvi.toFixed(2)} (${ndvi >= 0.5 ? 'Dense, healthy vegetative canopy' : 'Moderate vegetation cover'})
-- **NDMI:** ${ndmi.toFixed(2)} (Good leaf cellular hydration)
-- **Sentinel-1 Radar:** VV ${vv.toFixed(1)} dB / VH ${vh.toFixed(1)} dB
+- **NDVI:** ${fmt(ndvi, 2)}
+- **NDMI:** ${fmt(ndmi, 2)}
+- **Sentinel-1 Radar:** VV ${fmt(vv, 1, ' dB')} / VH ${fmt(vh, 1, ' dB')}
 
 **🧪 Soil & Environment:**
-- **Soil pH:** ${ph.toFixed(2)} (${ph >= 6.0 && ph <= 7.2 ? 'Near Neutral' : ph < 6.0 ? 'Slightly Acidic' : 'Alkaline'})
-- **Soil Organic Carbon (SOC):** ${soc.toFixed(1)} g/kg
-- **Seasonal Rainfall:** ${Math.round(rainfall)} mm
-- **Mean Temperature:** ${temp.toFixed(1)}°C
-- **Elevation:** ${elevation} meters MSL
+- **Soil pH:** ${fmt(ph, 2)}
+- **Soil Organic Carbon (SOC):** ${fmt(soc, 1, ' g/kg')}
+- **Seasonal Rainfall:** ${rainfall != null ? `${Math.round(rainfall)} mm` : 'Not available'}
+- **Mean Temperature:** ${fmt(temp, 1, '°C')}
+- **Elevation:** ${elevation != null ? `${elevation} meters MSL` : 'Not available'}
 
-**🌾 AI Decision Synthesis:**
-- **Land Suitability:** ${suitGrade} (${suitScore}%)
-- **Diagnostic Confidence:** ${suitConf}%
-- **Rank #1 Recommended Crop:** ${topCropName} (Expected ${topCropYield} t/ha)`;
+**🌾 Decision Summary:**
+- **Land Suitability:** ${suitGrade ? `${suitGrade}${suitScore != null ? ` (${suitScore}%)` : ''}` : 'Not available'}
+- **Diagnostic Confidence:** ${suitConf != null ? `${suitConf}%` : 'Not available'}
+- **Rank #1 Recommended Crop:** ${topCropName || 'Not available'}${topCropYield != null ? ` (Expected ${topCropYield} t/ha)` : ''}`;
     }
 
     // 14. Climate & Climate Risk
@@ -352,9 +368,9 @@ GeoAgri analyzes 40-year historical climate patterns from NASA POWER to quantify
 - **Thermal Regime:** Daily temperature minimums and maximums affecting crop vegetative growth.
 
 📍 **Your Active Field Risk Profile:**
-- Overall Risk Level: **${report?.climate_risk_summary?.overall_risk_level || 'Low'}**
-- Drought Stress Score: **${report?.climate_risk_summary?.drought_risk_score?.toFixed(0) || '6'}%**
-- Heat Stress Score: **${report?.climate_risk_summary?.heat_risk_score?.toFixed(0) || '5'}%**`;
+- Overall Risk Level: **${report?.climate_risk_summary?.overall_risk_level ?? 'Not available'}**
+- Drought Stress Score: **${report?.climate_risk_summary?.drought_risk_score != null ? `${report.climate_risk_summary.drought_risk_score.toFixed(0)}%` : 'Not available'}**
+- Heat Stress Score: **${report?.climate_risk_summary?.heat_risk_score != null ? `${report.climate_risk_summary.heat_risk_score.toFixed(0)}%` : 'Not available'}**`;
     }
 
     // 15. Companion Intercropping (+15%)
@@ -363,7 +379,7 @@ GeoAgri analyzes 40-year historical climate patterns from NASA POWER to quantify
 
 **Plain Definition:**
 Instead of planting a single monoculture crop across 100% of your land, GeoAgri calculates a **75:25 spatial arrangement**:
-- **75% Area:** High-value primary crop (e.g. ${topCropName}).
+- **75% Area:** High-value primary crop (${topCropName || 'selected main crop'}).
 - **25% Area:** Nitrogen-fixing legume companion (e.g. Cowpea / Lobia).
 
 **Why It Delivers +15% Higher Yields:**
@@ -506,7 +522,7 @@ Would you like to explore one of these specific topics?
             <MapPin size={13} className="chat-pin-icon" />
             <span className="chat-context-strong">Active Field:</span>
             <span className="chat-context-details">
-              {locName} ({centroidLat.toFixed(2)}°N, {centroidLon.toFixed(2)}°E • {areaHa.toFixed(2)} ha)
+              {locName || (report ? 'Selected Field' : 'No field analysed yet')} ({coordText}{areaHa != null ? ` • ${areaHa.toFixed(2)} ha` : ''})
             </span>
           </div>
         </div>

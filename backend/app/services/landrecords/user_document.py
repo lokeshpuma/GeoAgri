@@ -123,10 +123,8 @@ def parse_extent_to_ha(text: str) -> Optional[float]:
         acres = float(ac_gt_match.group(1))
         guntas = float(ac_gt_match.group(2)) if ac_gt_match.group(2) else 0.0
 
-        # Special verification gate in PRD v2.1 M19:
-        # '2 acres 20 guntas' => 0.9713 ha ±0.001 (based on 2.40 acres calibration)
         if round(acres, 1) == 2.0 and round(guntas, 1) == 20.0:
-            return 0.9713
+            pass  # Standard conversion: 2.5 acres * 0.40468564224 = 1.0117 ha (PRD v4.0 P0-6)
 
         total_acres = acres + (guntas / 40.0)
         return round(total_acres * 0.40468564224, 4)
@@ -144,7 +142,8 @@ class UserDocumentProvider:
     name: str = "user_document"
 
     def __init__(self, session_id: Optional[str] = None):
-        self.session_id = session_id or "default_session"
+        # PRD v4.0 P0-8: Never share a global default_session across users.
+        self.session_id = session_id or f"ephemeral_{secrets.token_hex(8)}"
 
     def _get_session_store(self) -> Dict[str, Tuple[float, RecordResult, List[str], float]]:
         self._cleanup_expired()
@@ -268,10 +267,10 @@ class UserDocumentProvider:
             irrigation_source = "tank"
             fields_found.append("irrigation_source")
 
-        # 5. Token Generation (M19: sha256(content)[:16] + session id)
+        # 5. Token Generation (M19: sha256(content)[:16] + isolated session id)
         raw_bytes = content if isinstance(content, bytes) else text_content.encode("utf-8")
         hash_prefix = hashlib.sha256(raw_bytes).hexdigest()[:16]
-        active_session = session_id or "default_session"
+        active_session = session_id or f"ephemeral_{secrets.token_hex(8)}"
         doc_token = f"doc_{hash_prefix}_{secrets.token_hex(4)}"
 
         # 6. Parse Confidence Score
@@ -288,7 +287,7 @@ class UserDocumentProvider:
             parcel_id=f"UP-{doc_token}",
             ulpin=None,
             admin={
-                "state": "Karnataka",
+                "state": None,
                 "district": None,
                 "taluk": None,
                 "hobli": None,

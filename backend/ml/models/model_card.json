@@ -76,6 +76,10 @@
   },
   "model_b_recommender": {
     "type": "rule-based envelope ranking",
+    "served_model": "rule-based envelope ranking",
+    "rf_artifact_served": false,
+    "beats_baseline": false,
+    "release_gate": "blocked_below_baseline",
     "method": "Multi-month bioclimatic envelope scoring (WorldClim monthly climatology at country cropland centroid)",
     "evaluated_countries_count": 186,
     "overall_top5_hit_rate_pct": 30.22,

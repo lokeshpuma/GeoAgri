@@ -23,6 +23,7 @@ from app.services.crops.crop_taxonomy import (
 
 DATA_DIR = BASE_DIR.parent / "data"
 RAW_DIR = DATA_DIR / "raw"
+LEGACY_DIR = DATA_DIR / "legacy"
 PROCESSED_DIR = DATA_DIR / "processed"
 
 
@@ -32,14 +33,14 @@ def validate_canonical_taxonomy() -> dict:
     canonical_set = set(RAW_TO_CANONICAL_MAP.values())
     errors = []
 
-    # 1. Crop_recommendation.csv
-    df_rec = pd.read_csv(RAW_DIR / "Crop_recommendation.csv")
+    # 1. Crop_recommendation.csv (archived in data/legacy/ per PRD v4.0 P0-2)
+    df_rec = pd.read_csv(LEGACY_DIR / "Crop_recommendation.csv")
     unresolved_rec = [c for c in df_rec["label"].unique() if c not in canonical_set]
     if unresolved_rec:
         errors.append(f"Crop_recommendation.csv has uncanonical labels: {unresolved_rec}")
 
-    # 2. Crop_recommendation_with_intercrops.csv
-    df_inter = pd.read_csv(RAW_DIR / "Crop_recommendation_with_intercrops.csv")
+    # 2. Crop_recommendation_with_intercrops.csv (archived in data/legacy/)
+    df_inter = pd.read_csv(LEGACY_DIR / "Crop_recommendation_with_intercrops.csv")
     unresolved_main = [c for c in df_inter["main_crop"].unique() if c not in canonical_set]
     unresolved_inter = [c for c in df_inter["interm_crop"].unique() if c not in canonical_set]
     if unresolved_main:
@@ -47,8 +48,8 @@ def validate_canonical_taxonomy() -> dict:
     if unresolved_inter:
         errors.append(f"Crop_recommendation_with_intercrops.csv has uncanonical interm_crop: {unresolved_inter}")
 
-    # 3. Crop_yield.csv
-    df_yield = pd.read_csv(RAW_DIR / "Crop_yield.csv")
+    # 3. Crop_yield.csv (archived in data/legacy/)
+    df_yield = pd.read_csv(LEGACY_DIR / "Crop_yield.csv")
     unresolved_yield = [c for c in df_yield["crop"].unique() if c not in canonical_set]
     if unresolved_yield:
         errors.append(f"Crop_yield.csv has uncanonical crops: {unresolved_yield}")

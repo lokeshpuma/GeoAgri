@@ -21,9 +21,9 @@ from app.services.landrecords.base import SurveyRef
 
 def test_extent_unit_conversions():
     """Validates extent extraction and conversions across acres, guntas, and hectares."""
-    # PRD M19 exact gate: '2 acres 20 guntas' => 0.9713 ha ±0.001
+    # PRD v4.0 P0-6: '2 acres 20 guntas' = 2.5 acres = 1.0117 ha (exact)
     val1 = parse_extent_to_ha("Survey No 52, total extent 2 acres 20 guntas in cultivation.")
-    assert val1 == pytest.approx(0.9713, abs=0.001)
+    assert val1 == pytest.approx(1.0117, abs=0.0005)
 
     # Standard hectare format
     val2 = parse_extent_to_ha("Plot area is 2.50 ha recorded in pahani.")

@@ -180,16 +180,44 @@ async def get_providers_list():
     return await mgr.get_provider_statuses()
 
 
+ALLOWED_UPLOAD_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".tiff", ".tif", ".txt"}
+ALLOWED_UPLOAD_MIME_PREFIXES = ("application/pdf", "image/", "text/plain")
+
+
 @router.post("/land/records/upload")
 async def upload_land_record(file: UploadFile = File(...)):
+    settings = get_settings()
+    filename = file.filename or "upload.txt"
+    from pathlib import Path
+    ext = Path(filename).suffix.lower()
+    ctype = (file.content_type or "").lower()
+
+    if ext not in ALLOWED_UPLOAD_EXTENSIONS or (
+        ctype and not any(ctype.startswith(p) for p in ALLOWED_UPLOAD_MIME_PREFIXES)
+    ):
+        raise HTTPException(
+            status_code=415,
+            detail=f"Unsupported file type '{ext or ctype}'. Allowed: PDF, PNG, JPG, JPEG, TIFF, TXT.",
+        )
+
+    max_bytes = int(settings.MAX_UPLOAD_SIZE_MB) * 1024 * 1024
+    content = await file.read()
+    if len(content) > max_bytes:
+        raise HTTPException(
+            status_code=413,
+            detail=f"File exceeds maximum allowed size of {settings.MAX_UPLOAD_SIZE_MB} MB.",
+        )
+
     try:
-        content = await file.read()
-        text = content.decode("utf-8", errors="ignore")
-        doc_token, record = UserDocumentProvider.parse_document_content(text, filename=file.filename or "upload.txt")
+        # PRD v4.0 P0-7: Pass raw bytes so PDF/image extraction runs cleanly
+        doc_token, record = UserDocumentProvider.parse_document_content(
+            content,
+            filename=filename,
+        )
         return {
             "status": "success",
             "doc_token": doc_token,
-            "summary": record.model_dump()
+            "summary": record.model_dump(),
         }
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Failed to parse document: {str(e)}")

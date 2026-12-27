@@ -457,7 +457,7 @@ async def generate_full_report(req: PredictRequest):
                 regional_agronomic_prior=r.get("regional_agronomic_prior", 1.0),
                 intercrop_data_available=r.get("intercrop_data_available", True),
                 confidence_tier="A",
-                method="ml_model",
+                method="rule_based_envelope",
                 score=score_rainfed if mode_for_crop == "rainfed" else score_irrigated,
                 score_rainfed=score_rainfed,
                 score_irrigated=score_irrigated,
