@@ -72,6 +72,7 @@ export const BoundaryMap: React.FC<BoundaryMapProps> = ({
     newFeature: any;
     oldFeatureIds: string[];
   } | null>(null);
+  const [mapReady, setMapReady] = useState(false);
 
   const [vertices, setVertices] = useState<[number, number][]>(() => initialPolygon || []);
   const [pinCoords, setPinCoords] = useState<[number, number] | null>(() => initialPin || null);
@@ -501,6 +502,8 @@ export const BoundaryMap: React.FC<BoundaryMapProps> = ({
       } catch {
         // Mode ready
       }
+
+      setMapReady(true);
     };
 
     map.on('load', handleMapLoad);
@@ -527,6 +530,71 @@ export const BoundaryMap: React.FC<BoundaryMapProps> = ({
       mapRef.current = null;
     };
   }, []);
+
+  // Sync restored or cleared external geometry into TerraDraw after mount
+  useEffect(() => {
+    const draw = drawRef.current;
+    const map = mapRef.current;
+    if (!mapReady || !draw || !map) return;
+
+    const ring = initialPolygon && initialPolygon.length >= 3 ? normalizeRing(initialPolygon) : null;
+    const nextSig = sig(ring) + '|' + (!ring && initialPin ? initialPin.join(',') : '');
+    if (nextSig === lastCommittedSig.current) return;
+
+    // Avoid wiping an in-progress shape unless external state explicitly changed to a real geometry
+    const snapshot = draw.getSnapshot() as any[];
+    const hasInProgress = snapshot.some((f: any) => f.properties?.currentlyDrawing === true);
+    if (hasInProgress && !ring && !initialPin) return;
+
+    lastCommittedSig.current = nextSig;
+
+    if (ring) {
+      draw.clear();
+      draw.addFeatures([
+        {
+          type: 'Feature',
+          properties: { mode: 'polygon' },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [ring],
+          },
+        },
+      ]);
+      try {
+        const bounds = new maplibregl.LngLatBounds();
+        ring.forEach(coord => bounds.extend(coord));
+        map.fitBounds(bounds, { padding: 80, maxZoom: 17, duration: 0 });
+      } catch {
+        map.flyTo({ center: ring[0], zoom: 15, duration: 0 });
+      }
+      onValidationChange(evaluateBoundary(ring));
+    } else if (initialPin) {
+      draw.clear();
+      draw.addFeatures([
+        {
+          type: 'Feature',
+          properties: { mode: 'point' },
+          geometry: {
+            type: 'Point',
+            coordinates: initialPin,
+          },
+        },
+      ]);
+      map.flyTo({ center: initialPin, zoom: 15, duration: 0 });
+      onValidationChange({
+        valid: true,
+        issues: [],
+        areaHa: 0,
+        areaAcres: 0,
+        areaGuntas: 0,
+        perimeterM: 0,
+        vertexCount: 1,
+        centroid: initialPin,
+      });
+    } else {
+      draw.clear();
+    }
+  }, [mapReady, initialPolygon, initialPin, onValidationChange]);
 
   // Sync Basemap on prop change
   useEffect(() => {
