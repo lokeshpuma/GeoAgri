@@ -126,6 +126,22 @@ def check_db_status() -> dict[str, Any]:
         return {"status": "unreachable", "latency_ms": latency_ms, "error": str(e)}
 
 
+def _resolve_backend_path(raw_path: str, backend_dir: Path) -> Path:
+    """Resolve a configured path relative to backend_dir regardless of cwd."""
+    p = Path(raw_path)
+    if p.is_absolute():
+        return p
+    if raw_path.startswith("backend/"):
+        stripped = backend_dir / raw_path[len("backend/"):]
+        if stripped.exists():
+            return stripped
+        repo_rel = backend_dir.parent / p
+        if repo_rel.exists():
+            return repo_rel
+        return stripped
+    return backend_dir / p
+
+
 def check_local_layers_status() -> dict[str, Any]:
     """Inspects filesystem status of raw/external layers."""
     backend_dir = Path(__file__).resolve().parents[3]
@@ -137,7 +153,7 @@ def check_local_layers_status() -> dict[str, Any]:
         "ftw_india_labels": ext_dir / "labels" / "ftw_india",
         "worldcover_2021": ext_dir / "geo" / "worldcover_2021",
         "ms_buildings": ext_dir / "geo" / "buildings_ms",
-        "soilgrids": backend_dir / get_settings().SOILGRIDS_LOCAL_DIR if not Path(get_settings().SOILGRIDS_LOCAL_DIR).is_absolute() else Path(get_settings().SOILGRIDS_LOCAL_DIR),
+        "soilgrids": _resolve_backend_path(get_settings().SOILGRIDS_LOCAL_DIR, backend_dir),
     }
 
     report = {}
@@ -201,9 +217,10 @@ async def get_sources_health_report() -> dict[str, Any]:
     gee_res = await check_gee_status()
     has_sa = bool(settings.GEE_SERVICE_ACCOUNT)
     has_key = bool(settings.GEE_PRIVATE_KEY_PATH and os.path.exists(settings.GEE_PRIVATE_KEY_PATH))
+    has_raw_key = bool(settings.GEE_KEY_JSON_RAW and settings.GEE_KEY_JSON_RAW.strip())
     gee_source = {
         "status": "ok" if gee_res.get("status") == "connected" else ("degraded" if gee_res.get("status") == "mock_fallback" else "unconfigured"),
-        "credentials_present": bool(has_sa and has_key),
+        "credentials_present": bool((has_sa and has_key) or has_raw_key),
         "initialized": gee_res.get("status") == "connected",
         "message": gee_res.get("message", ""),
     }
@@ -216,7 +233,8 @@ async def get_sources_health_report() -> dict[str, Any]:
     }
 
     # 3. SoilGrids
-    soil_dir = Path(settings.SOILGRIDS_LOCAL_DIR) if settings.SOILGRIDS_LOCAL_DIR else None
+    backend_root = Path(__file__).resolve().parents[3]
+    soil_dir = _resolve_backend_path(settings.SOILGRIDS_LOCAL_DIR, backend_root) if settings.SOILGRIDS_LOCAL_DIR else None
     soil_local = bool(soil_dir and soil_dir.exists())
     soilgrids_source = {
         "status": "ok",
@@ -225,16 +243,15 @@ async def get_sources_health_report() -> dict[str, Any]:
     }
 
     # 4. Rule Files
-    backend_root = Path(__file__).resolve().parents[3]
     rule_paths = {
-        "land_class_rules": backend_root / "backend" / "app" / "rules" / "land_class_rules.yaml",
-        "irrigability_rules": backend_root / "backend" / "app" / "rules" / "irrigability_rules.yaml",
-        "yield_ceilings": backend_root / "backend" / "app" / "rules" / "yield_ceilings.yaml",
+        "land_class_rules": backend_root / "app" / "rules" / "land_class_rules.yaml",
+        "irrigability_rules": backend_root / "app" / "rules" / "irrigability_rules.yaml",
+        "yield_ceilings": backend_root / "app" / "rules" / "yield_ceilings.yaml",
     }
     rules_loaded = {}
     all_rules_ok = True
     for name, path in rule_paths.items():
-        exists = path.exists() or (Path("backend/app/rules") / path.name).exists()
+        exists = path.exists()
         rules_loaded[name] = exists
         if not exists:
             all_rules_ok = False
@@ -255,21 +272,17 @@ async def get_sources_health_report() -> dict[str, Any]:
     registry_source = {
         "status": "ok" if reg_ok else "missing",
         "total_crops": reg_count,
-        "calibrated": (backend_root / "backend" / "ml" / "data" / "processed" / "registry_calibrated.json").exists(),
+        "calibrated": (backend_root / "ml" / "data" / "processed" / "registry_calibrated.json").exists(),
     }
 
     # 6. Model Files
     model_paths = {
-        "crop_recommendation": backend_root / "backend" / "ml" / "models" / "crop_recommendation_model.joblib",
-        "crop_yield_quantile": backend_root / "backend" / "ml" / "models" / "crop_yield_quantile_models.joblib",
-        "legacy_crosswalk": backend_root / "backend" / "ml" / "data" / "processed" / "legacy_crosswalk.json",
-        "model_card": backend_root / "backend" / "ml" / "models" / "model_card.json",
+        "crop_recommendation": backend_root / "ml" / "models" / "crop_recommendation_model.joblib",
+        "crop_yield_quantile": backend_root / "ml" / "models" / "crop_yield_quantile_models.joblib",
+        "legacy_crosswalk": backend_root / "ml" / "data" / "processed" / "legacy_crosswalk.json",
+        "model_card": backend_root / "ml" / "models" / "model_card.json",
     }
-    models_status = {}
-    for mname, mpath in model_paths.items():
-        cand1 = mpath.exists()
-        cand2 = Path(str(mpath).replace(str(backend_root) + "/", "")).exists()
-        models_status[mname] = cand1 or cand2
+    models_status = {mname: mpath.exists() for mname, mpath in model_paths.items()}
     models_source = {
         "status": "ok" if all(models_status.values()) else "partial",
         "models": models_status,

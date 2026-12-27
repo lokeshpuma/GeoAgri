@@ -2,7 +2,7 @@
 
 Planetary agricultural intelligence platform combining satellite Earth observation, soil physics, and machine learning for verified field-level crop suitability, water budgeting, and yield benchmarking.
 
-[![CI Status](https://github.com/lokeshpuma29/GeoAgri/actions/workflows/ci.yml/badge.svg)](https://github.com/lokeshpuma29/GeoAgri/actions)
+[![CI Status](https://github.com/lokeshpuma/GeoAgri/actions/workflows/ci.yml/badge.svg)](https://github.com/lokeshpuma/GeoAgri/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![Node 20+](https://img.shields.io/badge/node-20+-green.svg)](https://nodejs.org/)
@@ -65,7 +65,7 @@ Land Suitability     Crop Recommender     Water Balance &
 ### 2. Model B — Multi-Crop Decision Synthesis & Bioclimatic Matching
 * **Global Registry**: Curates over 1,710 crop species across 203 countries with EcoCrop physiological envelopes.
 * **Two-Tier Architecture**:
-  * **Tier A (ML-Verified Crops)**: Retrained gradient-boosted ensembles (XGBoost & LightGBM) calibrated with regional agricultural training data, yield histories, and 70-layer environmental feature vectors.
+  * **Tier A (ML-Verified Crops)**: Retrained gradient-boosted ensembles (LightGBM) calibrated with regional agricultural training data, yield histories, and 70-layer environmental feature vectors.
   * **Tier B (Bioclimatic Envelope Matches)**: Evaluates monthly temperature, rainfall, and soil pH constraints using FAO EcoCrop rules and 30-year monthly climatologies from NASA POWER.
 * **Output**: Ranked recommendation list with suitability index, optimal planting window, category categorization (Cereals, Legumes, Vegetables, Fruits, Cash Crops), and limiting factor diagnostics.
 
@@ -178,7 +178,7 @@ LAND_GATE_MODE=enforce
 
 ### Step 1: Clone the Repository
 ```bash
-git clone https://github.com/lokeshpuma29/GeoAgri.git
+git clone https://github.com/lokeshpuma/GeoAgri.git
 cd GeoAgri
 ```
 

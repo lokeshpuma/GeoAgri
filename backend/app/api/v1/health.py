@@ -5,6 +5,7 @@ Health & Crops Router Endpoint (PRD v1.0 FR-26).
 """
 
 from fastapi import APIRouter
+from app.core.config import get_settings
 from app.services.crops.registry import get_crop_registry
 from app.services.health.checker import get_full_health_report, get_sources_health_report
 
@@ -18,7 +19,9 @@ async def health_check():
     # Provide backward-compatibility aliases in services dict for legacy assertions
     services = report.get("services", {})
     services["gee"] = services.get("google_earth_engine", {}).get("status", "unknown")
-    services["soilgrids"] = "local"
+    soil_cfg = (get_settings().SOILGRIDS_SOURCE or "gee").lower()
+    soil_local_avail = bool(report.get("layers", {}).get("soilgrids", {}).get("available"))
+    services["soilgrids"] = "local" if soil_local_avail else ("gee_openlandmap" if soil_cfg == "gee" else "local_missing")
     return report
 
 
