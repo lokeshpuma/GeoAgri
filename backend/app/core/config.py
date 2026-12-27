@@ -88,6 +88,18 @@ class Settings(BaseSettings):
     # Feature Flags
     ADVANCED_MODELS_ENABLED: bool = False
 
+    # PRD v4.0: Supabase (Postgres, Auth, Storage, pgvector) & Gemini Assistant
+    SUPABASE_URL: str = ""
+    SUPABASE_ANON_KEY: str = ""
+    SUPABASE_SERVICE_ROLE_KEY: str = ""
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-2.5-flash"
+    GEMINI_LITE_MODEL: str = "gemini-2.5-flash-lite"
+
+    # Security & Rate Limiting (PRD v4.0 P2-1)
+    ALLOWED_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000,https://geoagri-ai.vercel.app"
+    RATE_LIMIT_PER_MIN: int = 120
+
     def is_synthetic_allowed(self) -> bool:
         """Returns True only when ALLOW_SYNTHETIC_DATA is explicitly enabled."""
         return self.ALLOW_SYNTHETIC_DATA is True

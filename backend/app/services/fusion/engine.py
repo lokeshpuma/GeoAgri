@@ -6,6 +6,8 @@ Optimizes for balanced crop planning, enforcing exact weighting rules and human-
 from __future__ import annotations
 
 
+from pathlib import Path
+import yaml
 from app.services.crops.registry import get_crop_registry
 
 DEFAULT_WEIGHTS = {
@@ -15,6 +17,21 @@ DEFAULT_WEIGHTS = {
     "yield": 0.25,
     "climate_risk": 0.10
 }
+
+
+def load_fusion_weights(goal: str | None = None) -> dict[str, float]:
+    """Loads versioned weights from app/rules/fusion_weights.yaml (PRD v4.0 P1-7)."""
+    cfg_path = Path(__file__).resolve().parents[2] / "rules" / "fusion_weights.yaml"
+    if cfg_path.exists():
+        try:
+            data = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
+            if goal and goal in (data.get("goals") or {}):
+                return dict(data["goals"][goal])
+            if data.get("default"):
+                return dict(data["default"])
+        except Exception:
+            pass
+    return DEFAULT_WEIGHTS.copy()
 
 def fusion_score(
     land_suit: float,
@@ -43,7 +60,8 @@ def run_decision_fusion(
     model_outputs: dict,
     irrigation_preference: str | None = None,
     limit: int = 100,
-    include_low_confidence: bool = False
+    include_low_confidence: bool = False,
+    goal: str | None = None,
 ) -> list[dict]:
     """
     Fuses outputs from Models A-E across all crops, ranks descending, and returns top recommendations.
@@ -64,16 +82,16 @@ def run_decision_fusion(
     if land_suit_val == 0.0 or "Water Body" in land_grade or "Polar Glacial" in land_grade or "High Alpine" in land_grade:
         return []
 
-    # Adjust weights based on irrigation preference
-    weights = DEFAULT_WEIGHTS.copy()
+    # Load versioned weights from fusion_weights.yaml (PRD v4.0 P1-7)
+    weights = load_fusion_weights(goal=goal)
     if irrigation_preference == "rainfed":
-        weights["irrigation_cost"] = 0.20
-        weights["yield"] = 0.20
-        weights["crop_recommendation"] = 0.35
+        weights["irrigation_cost"] = max(weights.get("irrigation_cost", 0.10), 0.20)
+        weights["yield"] = min(weights.get("yield", 0.25), 0.20)
+        weights["crop_recommendation"] = weights.get("crop_recommendation", 0.35)
     elif irrigation_preference == "full":
         weights["irrigation_cost"] = 0.05
-        weights["yield"] = 0.30
-        weights["crop_recommendation"] = 0.40
+        weights["yield"] = max(weights.get("yield", 0.25), 0.30)
+        weights["crop_recommendation"] = weights.get("crop_recommendation", 0.40)
 
     w1 = weights.get("land_suitability", 0.15)
     w2 = weights.get("crop_recommendation", 0.40)

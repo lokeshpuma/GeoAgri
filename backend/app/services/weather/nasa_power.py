@@ -27,13 +27,18 @@ async def fetch_weather_data(centroid: tuple[float, float], season: str = "khari
 
     api_url = os.getenv("NASA_POWER_API_URL", "https://power.larc.nasa.gov/api/temporal/daily/point")
     
-    # Season window dates
+    # Rolling completed season window dates (PRD v4.0 P1-2: no hardcoded 2023-24; distinct annual window)
+    from datetime import datetime, timezone
+    now_year = datetime.now(timezone.utc).year
+    ref_year = now_year - 1
     if season == "rabi":
-        start_date, end_date = "20231101", "20240331"
+        start_date, end_date = f"{ref_year - 1}1101", f"{ref_year}0331"
     elif season == "zaid":
-        start_date, end_date = "20240401", "20240531"
-    else:  # kharif / annual
-        start_date, end_date = "20230601", "20231031"
+        start_date, end_date = f"{ref_year}0401", f"{ref_year}0531"
+    elif season in ("annual", "perennial"):
+        start_date, end_date = f"{ref_year}0101", f"{ref_year}1231"
+    else:  # kharif
+        start_date, end_date = f"{ref_year}0601", f"{ref_year}1031"
 
     params = {
         "parameters": "PRECTOTCORR,T2M_MAX,T2M_MIN,T2M,RH2M,ALLSKY_SFC_SW_DWN",
@@ -67,12 +72,15 @@ async def fetch_weather_data(centroid: tuple[float, float], season: str = "khari
                 sw_vals = [v for v in sw_dict.values() if v >= 0]
 
                 result = {
-                    "rainfall_mm": round(sum(precip_vals), 1) if precip_vals else 850.0,
-                    "temp_max_c": round(float(np.mean(tmax_vals)), 1) if tmax_vals else 32.5,
-                    "temp_min_c": round(float(np.mean(tmin_vals)), 1) if tmin_vals else 22.0,
-                    "temp_mean_c": round(float(np.mean(tmean_vals)), 1) if tmean_vals else 27.2,
-                    "humidity_pct": round(float(np.mean(rh_vals)), 1) if rh_vals else 65.0,
-                    "solar_radiation_mj_m2": round(float(np.mean(sw_vals)), 2) if sw_vals else 18.5
+                    "rainfall_mm": round(sum(precip_vals), 1) if precip_vals else None,
+                    "temp_max_c": round(float(np.mean(tmax_vals)), 1) if tmax_vals else None,
+                    "temp_min_c": round(float(np.mean(tmin_vals)), 1) if tmin_vals else None,
+                    "temp_mean_c": round(float(np.mean(tmean_vals)), 1) if tmean_vals else None,
+                    "humidity_pct": round(float(np.mean(rh_vals)), 1) if rh_vals else None,
+                    "solar_radiation_mj_m2": round(float(np.mean(sw_vals)), 2) if sw_vals else None,
+                    "period_start": start_date,
+                    "period_end": end_date,
+                    "season": season,
                 }
                 CACHE_WEATHER[cache_key] = result
                 return result

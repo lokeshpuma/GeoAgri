@@ -59,12 +59,18 @@ class FeaturePipeline:
                 raw_map[key] = None
                 raw_map[f"{key}_mean"] = None
 
-        # Fill weather features
+        # Fill weather features (preserve non-numeric metadata such as period_start/period_end/season)
         for key, val in weather.items():
-            if val is not None and not (isinstance(val, float) and np.isnan(val)):
-                raw_map[key] = float(val)
-            else:
+            if val is None or isinstance(val, bool):
                 raw_map[key] = None
+            elif isinstance(val, (int, float)):
+                raw_map[key] = None if np.isnan(val) else float(val)
+            else:
+                try:
+                    f_val = float(val)
+                    raw_map[key] = None if np.isnan(f_val) else f_val
+                except (TypeError, ValueError):
+                    raw_map[key] = val
 
         # Fill soil features
         for key, val in soil.items():

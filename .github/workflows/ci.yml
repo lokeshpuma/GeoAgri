@@ -36,10 +36,20 @@ jobs:
           cd backend
           PYTHONPATH=. pytest -q
 
+      - name: Validate Karnataka crop master & data pipeline
+        run: |
+          python backend/ml/data/pipeline/validate_data.py
+          python backend/ml/evaluation/evaluate_assistant.py
+
       - name: Install frontend dependencies
         run: |
           cd frontend
           npm ci
+
+      - name: Check production dependency audit
+        run: |
+          cd frontend
+          npm audit --omit=dev
 
       - name: Run frontend tests
         run: |

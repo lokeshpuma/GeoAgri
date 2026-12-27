@@ -55,16 +55,12 @@ async def generate_full_report(req: PredictRequest):
     det_mode = settings.LAND_DETECTION_MODE.lower()
     gate_mode = settings.LAND_GATE_MODE.lower()
 
-    # Validation per M26
+    # Shared geometry validation (PRD v4.0 P1-12: rejects self-intersecting polygons consistently)
     if req.polygon is not None:
-        if len(req.polygon) < 3:
-            raise HTTPException(status_code=400, detail="Invalid polygon geometry: polygon must have at least 3 points.")
-        for pt in req.polygon:
-            if not isinstance(pt, (list, tuple)) or len(pt) < 2:
-                raise HTTPException(status_code=400, detail="Invalid polygon geometry: invalid coordinate point format.")
-            lon_val, lat_val = pt[0], pt[1]
-            if not (-180.0 <= lon_val <= 180.0 and -90.0 <= lat_val <= 90.0):
-                raise HTTPException(status_code=400, detail=f"Invalid polygon geometry: coordinate out of bounds ({lon_val}, {lat_val}).")
+        from app.services.geo.geometry_validator import validate_polygon_geometry
+        is_valid_poly, poly_err = validate_polygon_geometry(req.polygon)
+        if not is_valid_poly:
+            raise HTTPException(status_code=422, detail=poly_err)
 
     try:
         manual_soil_dict = req.manual_soil.model_dump() if req.manual_soil else None

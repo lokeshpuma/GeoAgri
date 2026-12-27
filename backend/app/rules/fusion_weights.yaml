@@ -1,0 +1,41 @@
+version: "4.0"
+description: "Versioned fusion weights for GeoAgri decision engine (PRD v4.0 P1-7, §5)."
+
+default:
+  land_suitability: 0.15
+  crop_recommendation: 0.40
+  irrigation_cost: 0.10
+  yield: 0.25
+  climate_risk: 0.10
+
+goals:
+  balanced:
+    land_suitability: 0.15
+    crop_recommendation: 0.40
+    irrigation_cost: 0.10
+    yield: 0.25
+    climate_risk: 0.10
+  highest_profit:
+    land_suitability: 0.10
+    crop_recommendation: 0.30
+    irrigation_cost: 0.10
+    yield: 0.40
+    climate_risk: 0.10
+  lowest_risk:
+    land_suitability: 0.15
+    crop_recommendation: 0.30
+    irrigation_cost: 0.10
+    yield: 0.15
+    climate_risk: 0.30
+  least_water:
+    land_suitability: 0.10
+    crop_recommendation: 0.30
+    irrigation_cost: 0.35
+    yield: 0.15
+    climate_risk: 0.10
+  soil_health:
+    land_suitability: 0.25
+    crop_recommendation: 0.35
+    irrigation_cost: 0.15
+    yield: 0.10
+    climate_risk: 0.15

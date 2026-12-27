@@ -1,0 +1,45 @@
+{
+  "schema_version": "4.0",
+  "scope": "karnataka_first",
+  "units": {
+    "yield": "t/ha",
+    "rainfall": "mm/period",
+    "price": "INR/quintal",
+    "cost": "INR/ha"
+  },
+  "karnataka_districts": [
+    "Bagalkote", "Ballari", "Belagavi", "Bengaluru Rural", "Bengaluru Urban",
+    "Bidar", "Chamarajanagar", "Chikkaballapura", "Chikkamagaluru", "Chitradurga",
+    "Dakshina Kannada", "Davanagere", "Dharwad", "Gadag", "Hassan",
+    "Haveri", "Kalaburagi", "Kodagu", "Kolar", "Koppal",
+    "Mandya", "Mysuru", "Raichur", "Ramanagara", "Shivamogga",
+    "Tumakuru", "Udupi", "Uttara Kannada", "Vijayanagara", "Vijayapura", "Yadgir"
+  ],
+  "crops": [
+    {"crop_id": "finger_millet", "english_name": "Finger Millet (Ragi)", "kannada_name": "ರಾಗಿ", "scientific_name": "Eleusine coracana", "category": "millet", "seasons": ["kharif", "rabi"], "duration_days": 110, "yield_bounds_t_ha": [0.2, 5.5], "data_status": "climate_match_only"},
+    {"crop_id": "rice", "english_name": "Rice (Paddy)", "kannada_name": "ಭತ್ತ", "scientific_name": "Oryza sativa", "category": "cereal", "seasons": ["kharif", "rabi"], "duration_days": 130, "yield_bounds_t_ha": [0.5, 9.0], "data_status": "climate_match_only"},
+    {"crop_id": "maize", "english_name": "Maize", "kannada_name": "ಮೆಕ್ಕೆಜೋಳ", "scientific_name": "Zea mays", "category": "cereal", "seasons": ["kharif", "rabi"], "duration_days": 110, "yield_bounds_t_ha": [0.5, 11.0], "data_status": "climate_match_only"},
+    {"crop_id": "sorghum", "english_name": "Sorghum (Jowar)", "kannada_name": "ಜೋಳ", "scientific_name": "Sorghum bicolor", "category": "millet", "seasons": ["kharif", "rabi"], "duration_days": 110, "yield_bounds_t_ha": [0.2, 5.0], "data_status": "climate_match_only"},
+    {"crop_id": "pearl_millet", "english_name": "Pearl Millet (Bajra)", "kannada_name": "ಸಜ್ಜೆ", "scientific_name": "Pennisetum glaucum", "category": "millet", "seasons": ["kharif"], "duration_days": 90, "yield_bounds_t_ha": [0.2, 4.5], "data_status": "climate_match_only"},
+    {"crop_id": "wheat", "english_name": "Wheat", "kannada_name": "ಗೋಧಿ", "scientific_name": "Triticum aestivum", "category": "cereal", "seasons": ["rabi"], "duration_days": 115, "yield_bounds_t_ha": [0.3, 6.5], "data_status": "climate_match_only"},
+    {"crop_id": "pigeon_pea", "english_name": "Pigeon Pea (Tur/Red Gram)", "kannada_name": "ತೊಗರಿ", "scientific_name": "Cajanus cajan", "category": "pulse", "seasons": ["kharif"], "duration_days": 165, "yield_bounds_t_ha": [0.15, 2.8], "data_status": "climate_match_only"},
+    {"crop_id": "chickpea", "english_name": "Chickpea (Bengal Gram)", "kannada_name": "ಕಡಲೆ", "scientific_name": "Cicer arietinum", "category": "pulse", "seasons": ["rabi"], "duration_days": 100, "yield_bounds_t_ha": [0.2, 3.0], "data_status": "climate_match_only"},
+    {"crop_id": "green_gram", "english_name": "Green Gram (Moong)", "kannada_name": "ಹೆಸರು", "scientific_name": "Vigna radiata", "category": "pulse", "seasons": ["kharif", "zaid"], "duration_days": 70, "yield_bounds_t_ha": [0.1, 2.2], "data_status": "climate_match_only"},
+    {"crop_id": "black_gram", "english_name": "Black Gram (Urad)", "kannada_name": "ಉದ್ದು", "scientific_name": "Vigna mungo", "category": "pulse", "seasons": ["kharif", "rabi"], "duration_days": 80, "yield_bounds_t_ha": [0.1, 2.2], "data_status": "climate_match_only"},
+    {"crop_id": "groundnut", "english_name": "Groundnut (Peanut)", "kannada_name": "ಶೇಂಗಾ / ನೆಲಗಡಲೆ", "scientific_name": "Arachis hypogaea", "category": "oilseed", "seasons": ["kharif", "rabi"], "duration_days": 115, "yield_bounds_t_ha": [0.2, 4.5], "data_status": "climate_match_only"},
+    {"crop_id": "sunflower", "english_name": "Sunflower", "kannada_name": "ಸೂರ್ಯಕಾಂತಿ", "scientific_name": "Helianthus annuus", "category": "oilseed", "seasons": ["kharif", "rabi"], "duration_days": 95, "yield_bounds_t_ha": [0.2, 3.2], "data_status": "climate_match_only"},
+    {"crop_id": "soybean", "english_name": "Soybean", "kannada_name": "ಸೋಯಾಬೀನ್", "scientific_name": "Glycine max", "category": "oilseed", "seasons": ["kharif"], "duration_days": 100, "yield_bounds_t_ha": [0.2, 4.0], "data_status": "climate_match_only"},
+    {"crop_id": "sesame", "english_name": "Sesame", "kannada_name": "ಎಳ್ಳು", "scientific_name": "Sesamum indicum", "category": "oilseed", "seasons": ["kharif", "zaid"], "duration_days": 85, "yield_bounds_t_ha": [0.05, 1.5], "data_status": "climate_match_only"},
+    {"crop_id": "cotton", "english_name": "Cotton", "kannada_name": "ಹತ್ತಿ", "scientific_name": "Gossypium hirsutum", "category": "fibre", "seasons": ["kharif"], "duration_days": 165, "yield_bounds_t_ha": [0.15, 3.5], "data_status": "climate_match_only"},
+    {"crop_id": "sugarcane", "english_name": "Sugarcane", "kannada_name": "ಕಬ್ಬು", "scientific_name": "Saccharum officinarum", "category": "cash", "seasons": ["annual"], "duration_days": 365, "yield_bounds_t_ha": [20.0, 180.0], "data_status": "climate_match_only"},
+    {"crop_id": "coffee", "english_name": "Coffee", "kannada_name": "ಕಾಫಿ", "scientific_name": "Coffea arabica", "category": "plantation", "seasons": ["perennial"], "duration_days": 365, "yield_bounds_t_ha": [0.15, 2.5], "data_status": "climate_match_only"},
+    {"crop_id": "arecanut", "english_name": "Arecanut", "kannada_name": "ಅಡಿಕೆ", "scientific_name": "Areca catechu", "category": "plantation", "seasons": ["perennial"], "duration_days": 365, "yield_bounds_t_ha": [0.5, 4.5], "data_status": "climate_match_only"},
+    {"crop_id": "coconut", "english_name": "Coconut", "kannada_name": "ತೆಂಗು", "scientific_name": "Cocos nucifera", "category": "plantation", "seasons": ["perennial"], "duration_days": 365, "yield_bounds_t_ha": [1.0, 15.0], "data_status": "climate_match_only"},
+    {"crop_id": "banana", "english_name": "Banana", "kannada_name": "ಬಾಳೆ", "scientific_name": "Musa acuminata", "category": "fruit", "seasons": ["annual"], "duration_days": 330, "yield_bounds_t_ha": [8.0, 75.0], "data_status": "climate_match_only"},
+    {"crop_id": "mango", "english_name": "Mango", "kannada_name": "ಮಾವು", "scientific_name": "Mangifera indica", "category": "fruit", "seasons": ["perennial"], "duration_days": 365, "yield_bounds_t_ha": [2.0, 22.0], "data_status": "climate_match_only"},
+    {"crop_id": "tomato", "english_name": "Tomato", "kannada_name": "ಟೊಮೇಟೊ", "scientific_name": "Solanum lycopersicum", "category": "vegetable", "seasons": ["kharif", "rabi", "zaid"], "duration_days": 115, "yield_bounds_t_ha": [5.0, 65.0], "data_status": "climate_match_only"},
+    {"crop_id": "onion", "english_name": "Onion", "kannada_name": "ಈರುಳ್ಳಿ", "scientific_name": "Allium cepa", "category": "vegetable", "seasons": ["kharif", "rabi"], "duration_days": 120, "yield_bounds_t_ha": [4.0, 40.0], "data_status": "climate_match_only"},
+    {"crop_id": "turmeric", "english_name": "Turmeric", "kannada_name": "ಅರಿಶಿನ", "scientific_name": "Curcuma longa", "category": "spice", "seasons": ["kharif"], "duration_days": 240, "yield_bounds_t_ha": [1.0, 10.0], "data_status": "climate_match_only"},
+    {"crop_id": "chilli", "english_name": "Chilli", "kannada_name": "ಮೆಣಸಿನಕಾಯಿ", "scientific_name": "Capsicum annuum", "category": "spice", "seasons": ["kharif", "rabi"], "duration_days": 150, "yield_bounds_t_ha": [0.5, 6.0], "data_status": "climate_match_only"}
+  ]
+}

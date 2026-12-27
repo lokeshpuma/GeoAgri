@@ -7,11 +7,13 @@ from __future__ import annotations
 
 import logging
 from datetime import datetime, timezone
+from starlette.concurrency import run_in_threadpool
 from app.services.geo.area import compute_polygon_area_ha
 from app.services.geo.gee_client import fetch_satellite_features
 from app.services.weather.nasa_power import fetch_weather_data
 from app.services.soil.soilgrids import fetch_soil_data
 from app.core.config import get_settings
+from app.core.security import sanitize_source_error
 
 logger = logging.getLogger(__name__)
 
@@ -41,10 +43,10 @@ async def build_environmental_profile(
         "fetched_at": now_iso
     })
 
-    # 2. Satellite & Terrain (Google Earth Engine)
+    # 2. Satellite & Terrain (Google Earth Engine) — run blocking call in threadpool (PRD v4.0 P1-9)
     sat_features = None
     try:
-        sat_features = fetch_satellite_features(polygon_pts, centroid, season)
+        sat_features = await run_in_threadpool(fetch_satellite_features, polygon_pts, centroid, season)
         sources.append({
             "name": "google_earth_engine",
             "state": "ok",
@@ -52,11 +54,11 @@ async def build_environmental_profile(
             "fetched_at": now_iso
         })
     except Exception as e:
-        logger.warning("Google Earth Engine fetch error: %s", e)
+        safe_reason = sanitize_source_error("google_earth_engine", e)
         sources.append({
             "name": "google_earth_engine",
             "state": "failed",
-            "reason": str(e),
+            "reason": safe_reason,
             "fetched_at": now_iso
         })
 
@@ -71,11 +73,11 @@ async def build_environmental_profile(
             "fetched_at": now_iso
         })
     except Exception as e:
-        logger.warning("NASA POWER weather fetch error: %s", e)
+        safe_reason = sanitize_source_error("nasa_power", e)
         sources.append({
             "name": "nasa_power",
             "state": "failed",
-            "reason": str(e),
+            "reason": safe_reason,
             "fetched_at": now_iso
         })
 
@@ -90,11 +92,11 @@ async def build_environmental_profile(
             "fetched_at": now_iso
         })
     except Exception as e:
-        logger.warning("SoilGrids fetch error: %s", e)
+        safe_reason = sanitize_source_error("soilgrids", e)
         sources.append({
             "name": "soilgrids",
             "state": "failed",
-            "reason": str(e),
+            "reason": safe_reason,
             "fetched_at": now_iso
         })
 

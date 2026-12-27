@@ -49,7 +49,7 @@ def test_invalid_polygon_returns_400():
         "season": "kharif"
     }
     resp1 = client.post("/api/v1/predict/full-report", json=payload_too_few)
-    assert resp1.status_code == 400
+    assert resp1.status_code == 422
     assert "Invalid polygon geometry" in resp1.json()["detail"]
 
     payload_out_of_bounds = {
@@ -57,7 +57,7 @@ def test_invalid_polygon_returns_400():
         "season": "kharif"
     }
     resp2 = client.post("/api/v1/predict/full-report", json=payload_out_of_bounds)
-    assert resp2.status_code == 400
+    assert resp2.status_code == 422
     assert "out of bounds" in resp2.json()["detail"]
 
 
