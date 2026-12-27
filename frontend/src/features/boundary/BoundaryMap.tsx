@@ -17,6 +17,12 @@ import { evaluateBoundary, normalizeRing, simplifyFreehand } from './boundaryMat
 import { extractBoundary, DrawStatus, SnapshotFeature, isGuidance, POLYGON_MODES } from './extractBoundary';
 import { useToast } from '../../ui/Toast';
 
+declare const __MAPLIBRE_WORKER_URL__: string;
+
+if (typeof window !== 'undefined' && import.meta.env.PROD && typeof __MAPLIBRE_WORKER_URL__ === 'string') {
+  maplibregl.setWorkerUrl(__MAPLIBRE_WORKER_URL__);
+}
+
 export interface SearchTargetObject {
   coords: [number, number];
   zoom?: number;

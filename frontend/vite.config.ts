@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -5,35 +6,49 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const maplibreDistDir = path.resolve(__dirname, 'node_modules/maplibre-gl/dist');
+const maplibreWorkerSrc = fs.readFileSync(path.join(maplibreDistDir, 'maplibre-gl-worker.mjs'));
+const maplibreSharedSrc = fs.readFileSync(path.join(maplibreDistDir, 'maplibre-gl-shared.mjs'));
+const maplibreWorkerHash = crypto
+  .createHash('sha256')
+  .update(maplibreWorkerSrc)
+  .update(maplibreSharedSrc)
+  .digest('hex')
+  .slice(0, 10);
+const maplibreWorkerDir = `maplibre/v-${maplibreWorkerHash}`;
+const maplibreWorkerPublicUrl = `/${maplibreWorkerDir}/maplibre-gl-worker.mjs`;
 
 /**
  * MapLibre GL v6 ships an ESM worker (`maplibre-gl-worker.mjs`) that imports
- * `./maplibre-gl-shared.mjs`. When Rollup bundles MapLibre into
- * `assets/vendor-maplibre-*.js`, it resolves the worker relative to that chunk
- * URL (`/assets/maplibre-gl-worker.mjs`), which Vite does not emit by default.
- * Without these two files, Vercel's SPA rewrite serves `index.html` for the
- * worker and ALL GeoJSON layers (TerraDraw polygons/lines/points) fail to render.
+ * `./maplibre-gl-shared.mjs`. Emitting both under a content-hashed path and
+ * calling `maplibregl.setWorkerUrl(...)` guarantees:
+ * 1) Vercel serves real JS (never SPA fallback `index.html`).
+ * 2) Clients never get stuck on a previously cached immutable `text/html` worker response.
  */
 function emitMaplibreWorker(): Plugin {
-  const files = ['maplibre-gl-worker.mjs', 'maplibre-gl-shared.mjs'];
   return {
     name: 'emit-maplibre-v6-worker',
     apply: 'build',
     generateBundle() {
-      const distDir = path.resolve(__dirname, 'node_modules/maplibre-gl/dist');
-      for (const file of files) {
-        this.emitFile({
-          type: 'asset',
-          fileName: `assets/${file}`,
-          source: fs.readFileSync(path.join(distDir, file)),
-        });
-      }
+      this.emitFile({
+        type: 'asset',
+        fileName: `${maplibreWorkerDir}/maplibre-gl-worker.mjs`,
+        source: maplibreWorkerSrc,
+      });
+      this.emitFile({
+        type: 'asset',
+        fileName: `${maplibreWorkerDir}/maplibre-gl-shared.mjs`,
+        source: maplibreSharedSrc,
+      });
     },
   };
 }
 
 export default defineConfig({
   plugins: [react(), emitMaplibreWorker()],
+  define: {
+    __MAPLIBRE_WORKER_URL__: JSON.stringify(maplibreWorkerPublicUrl),
+  },
   optimizeDeps: {
     exclude: ['maplibre-gl']
   },

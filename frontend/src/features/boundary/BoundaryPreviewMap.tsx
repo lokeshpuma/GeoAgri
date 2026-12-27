@@ -4,6 +4,12 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { UNIFIED_MAP_STYLE } from './mapStyles';
 import { THEME_HEX } from '../../theme/palette';
 
+declare const __MAPLIBRE_WORKER_URL__: string;
+
+if (typeof window !== 'undefined' && import.meta.env.PROD && typeof __MAPLIBRE_WORKER_URL__ === 'string') {
+  maplibregl.setWorkerUrl(__MAPLIBRE_WORKER_URL__);
+}
+
 export interface BoundaryPreviewMapProps {
   polygon: [number, number][];
   point?: [number, number];
